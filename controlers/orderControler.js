@@ -18,31 +18,32 @@ const placeOrder= async (req, res)=>{
             userId:req.body.userId,
             items:req.body.items,
             amount:req.body.amount,
-            address:req.body.address
+            address:req.body.address,
+            payment: false,
 
         })
 
         await newOrder.save();
         await userModel.findByIdAndUpdate(req.body.userId,{cartData:{}});
 
-        const line_items = req.body.items.map((item)=({
+        const line_items = req.body.items.map((item)=>({
             price_data:{
-                currency:"pkr",
+                currency:"usd",
                 product_data:{
                     name:item.name
                 },
-                unit_amount:item.price*100*280
+                unit_amount:item.price*100
             },
             quantity:item.quantity
         }))
 
         line_items.push({
             price_data:{
-                currency:"pkr",
+                currency:"usd",
                 product_data:{
                     name:"Delivery Charges"
                 },
-                unit_amount:2*100*280
+                unit_amount:2*100
             },
             quantity:1
         })
@@ -65,4 +66,27 @@ const placeOrder= async (req, res)=>{
     }
 }
 
-export {placeOrder}
+const verifyOrder = async (req, res)=>{
+
+    const {orderId, success}=req.body;
+
+    try {
+        if(success=="true"){
+            await orderModel.findByIdAndUpdate(orderId,{payment:true});
+            res.json({success:true, message:"Paid"})
+        }
+        else{
+            await orderModel.findByIdAndUpdate(orderId);
+            res.json({success:false,message:"Not paid"})
+        }
+    } catch (error) {
+
+        console.log(error);
+        res.json({success:false, message:"Error"})
+        
+
+        
+    }
+}
+
+export {placeOrder, verifyOrder}
